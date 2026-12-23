@@ -105,9 +105,9 @@ select jsonb_pretty(
         'schema', n.nspname,
         'table', tbl.relname,
         'name', idx.relname,
-        'unique', idx.indisunique,
-        'valid', idx.indisvalid,
-        'definition', pg_get_indexdef(idx.indexrelid)
+        'unique', i.indisunique,
+        'valid', i.indisvalid,
+        'definition', pg_get_indexdef(i.indexrelid)
       ) order by n.nspname, tbl.relname, idx.relname), '[]'::jsonb)
       from pg_index i
       join pg_class idx on idx.oid = i.indexrelid
@@ -232,7 +232,7 @@ select jsonb_pretty(
           'pgsodium', 'vault', 'cron', 'net', 'realtime', '_analytics', 'pgbouncer'
         )
     )
-  );
+  ));
 SQL
 
 python3 - "$OUT" "$LEDGER_RAW" <<'PY'
