@@ -1,0 +1,63 @@
+name: Supabase migration audit (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migration-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Audit hosted migration state
+    environment: production
+    runs-on: ubuntu-latest
+
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_PROJECT_ID: ${{ vars.SUPABASE_PROJECT_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check required audit settings
+        shell: bash
+        run: |
+          test -n "$SUPABASE_DB_URL" || { echo "Missing SUPABASE_DB_URL secret"; exit 1; }
+          test -n "$SUPABASE_PROJECT_ID" || { echo "Missing SUPABASE_PROJECT_ID variable"; exit 1; }
+
+          db_user="${SUPABASE_DB_URL#*://}"
+          db_user="${db_user%%@*}"
+          db_user="${db_user%%:*}"
+          test "$db_user" = "postgres.$SUPABASE_PROJECT_ID" || {
+            echo "The database URL must use the session pooler for SUPABASE_PROJECT_ID."
+            exit 1
+          }
+
+      - name: Install read-only PostgreSQL client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends postgresql-client
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+
+      - name: Run read-only migration audit
+        shell: bash
+        run: bash scripts/supabase_migration_audit.sh
+
+      - name: Publish audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-migration-audit-${{ github.run_id }}
+          path: audit-output/
+          if-no-files-found: warn
