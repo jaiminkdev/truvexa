@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   deploy:
-    if: ${{ vars.SUPABASE_MIGRATIONS_ENABLED == 'true' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.SUPABASE_MIGRATIONS_ENABLED == 'true') }}
     runs-on: ubuntu-latest
     environment: production
     env:
