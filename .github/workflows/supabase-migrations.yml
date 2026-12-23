@@ -39,6 +39,7 @@ jobs:
           test -n "$SUPABASE_PROJECT_ID" || { echo "Missing SUPABASE_PROJECT_ID variable"; exit 1; }
           db_user="${SUPABASE_DB_URL#*://}"
           db_user="${db_user%%@*}"
+          db_user="${db_user%%:*}"
           test "$db_user" = "postgres.$SUPABASE_PROJECT_ID" || {
             echo "The database URL must use the session pooler for SUPABASE_PROJECT_ID."
             exit 1
