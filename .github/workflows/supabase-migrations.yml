@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "supabase/migrations/**"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -48,7 +49,14 @@ jobs:
         env:
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            BEFORE_SHA="$(git rev-parse "$AFTER_SHA^")" || {
+              echo "Cannot verify migration immutability for this manual run; failing closed."
+              exit 1
+            }
+          fi
           if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
             echo "Cannot verify migration immutability for this event; failing closed."
             exit 1
