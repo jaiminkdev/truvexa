@@ -102,3 +102,13 @@
 - [x] Add confirmed-email, single-use invitation acceptance without weakening RLS.
 - [ ] Verify invitation creation and acceptance, including existing Auth users and removed-member rejoining, against Supabase after migration-history reconciliation.
 - [ ] Update/verify the hosted Supabase signup email template and redirect allowlist.
+
+## Product and inventory implementation
+- [x] Add company-scoped product category, product, inventory balance and inventory movement tables.
+- [x] Add permission-checked database RPCs for category, product and stock mutations.
+- [x] Add RLS policies for product and inventory reads.
+- [x] Add Products and Inventory workspace pages.
+- [x] Replace placeholder dashboard metrics with actual product and stock counts.
+- [x] Add product inventory pgTAP tenant and negative-stock coverage.
+- [ ] Apply migration `20261224115729_product_inventory.sql` and run local or hosted verification.
+- [ ] Verify Products, Inventory and dashboard in authenticated desktop/mobile sessions.

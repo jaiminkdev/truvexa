@@ -1,12 +1,5 @@
 import { requirePermission } from "@/lib/permissions/authorize";
-import { Boxes, Package, ShoppingCart, Wallet } from "lucide-react";
-
-const overviewCards = [
-  { title: "Products", value: "Not configured", Icon: Package },
-  { title: "Inventory", value: "Not configured", Icon: Boxes },
-  { title: "Sales", value: "Not configured", Icon: ShoppingCart },
-  { title: "Receivables", value: "Not configured", Icon: Wallet }
-];
+import { Boxes, FolderTree, Package, TriangleAlert } from "lucide-react";
 
 export default async function DashboardPage() {
   const { supabase, membership } = await requirePermission("dashboard.view");
@@ -16,6 +9,30 @@ export default async function DashboardPage() {
     .select("name")
     .eq("id", membership.company_id)
     .single();
+
+  const [
+    { count: activeProducts, error: productsError },
+    { count: categories, error: categoriesError },
+    { data: balances, error: balancesError }
+  ] = await Promise.all([
+    supabase.from("products").select("id", { count: "exact", head: true }).eq("company_id", membership.company_id).eq("status", "active"),
+    supabase.from("product_categories").select("id", { count: "exact", head: true }).eq("company_id", membership.company_id).eq("status", "active"),
+    supabase.from("inventory_balances").select("quantity").eq("company_id", membership.company_id)
+  ]);
+
+  if (productsError || categoriesError || balancesError) {
+    throw new Error("Unable to load inventory dashboard data.");
+  }
+
+  const stockUnits = (balances || []).reduce((total, row) => total + Number(row.quantity || 0), 0);
+  const outOfStock = (balances || []).filter(row => Number(row.quantity || 0) === 0).length;
+
+  const overviewCards = [
+    { title: "Active products", value: String(activeProducts || 0), Icon: Package },
+    { title: "Categories", value: String(categories || 0), Icon: FolderTree },
+    { title: "Stock on hand", value: stockUnits.toLocaleString("en-IN", { maximumFractionDigits: 3 }), Icon: Boxes },
+    { title: "Out of stock", value: String(outOfStock), Icon: TriangleAlert }
+  ];
 
   return (
     <div className="mx-auto max-w-7xl">

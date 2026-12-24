@@ -1,4 +1,4 @@
-# Truvexa — Stage 1 Foundation
+# Truvexa — Business Management SaaS
 
 A beginner-friendly Next.js + Supabase foundation for a company-isolated business management SaaS.
 
@@ -120,4 +120,4 @@ New invite links open `/join` first. Existing users choose sign-in; new users ca
 
 ## Roadmap status
 
-Stage 1 remains in progress until hosted migrations, Auth, onboarding, role permissions, cross-company RLS, and responsive UI checks in `STAGE-1-CHECKLIST.md` are verified. Do not begin Stage 2 until Stage 1 acceptance criteria pass. The approved next stage is the company-specific dashboard, product categories, Products, and Inventory, in the order defined in `PROJECT_BLUEPRINT.md`.
+The foundation is implemented with the company-specific dashboard, product categories, Products, and Inventory foundation. Hosted migration and live database verification remain pending where noted in `STAGE-1-CHECKLIST.md`. Future purchase functionality should not begin until product inventory migrations, RLS, inventory reconciliation, and UI checks are verified.
