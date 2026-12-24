@@ -16,6 +16,7 @@ const productSchema = z.object({
   barcode: z.string().trim().max(64),
   description: z.string().trim().max(1000),
   sale_price: z.coerce.number().finite("Enter a valid price.").min(0, "Sale price cannot be negative."),
+  cost_price: z.coerce.number().finite("Enter a valid cost price.").min(0, "Cost price cannot be negative."),
   opening_stock: z.coerce.number().finite("Enter a valid opening stock.").min(0, "Opening stock cannot be negative.")
 });
 
@@ -27,6 +28,7 @@ function formValues(formData) {
     barcode: String(formData.get("barcode") || ""),
     description: String(formData.get("description") || ""),
     sale_price: formData.get("sale_price") || "0",
+    cost_price: formData.get("cost_price") || "0",
     opening_stock: formData.get("opening_stock") || "0"
   };
 }
@@ -95,6 +97,7 @@ export async function createProduct(_previousState, formData) {
       p_barcode: parsed.data.barcode,
       p_description: parsed.data.description,
       p_sale_price: parsed.data.sale_price,
+      p_cost_price: parsed.data.cost_price,
       p_opening_stock: parsed.data.opening_stock
     });
     if (error) {
@@ -123,7 +126,8 @@ export async function updateProduct(_previousState, formData) {
       p_sku: parsed.data.sku,
       p_barcode: parsed.data.barcode,
       p_description: parsed.data.description,
-      p_sale_price: parsed.data.sale_price
+      p_sale_price: parsed.data.sale_price,
+      p_cost_price: parsed.data.cost_price
     });
     if (error) {
       if (error.code === "23505") return { status: "error", message: "The SKU or barcode is already used by another active product." };

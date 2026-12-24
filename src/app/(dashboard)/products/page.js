@@ -1,5 +1,6 @@
 import { requirePermission } from "@/lib/permissions/authorize";
 import { ArchiveProductForm, CategoryForm, ProductForm } from "@/features/products/components/product-forms";
+import { AnimatedDisclosure } from "@/components/animated-disclosure";
 import { FolderTree, Package } from "lucide-react";
 
 export default async function ProductsPage({ searchParams }) {
@@ -33,7 +34,7 @@ export default async function ProductsPage({ searchParams }) {
     supabase.rpc("has_company_permission", { p_company_id: membership.company_id, p_permission_key: "products.edit" }),
     supabase.rpc("has_company_permission", { p_company_id: membership.company_id, p_permission_key: "products.delete" }),
     supabase.from("product_categories").select("id,name,description").eq("company_id", membership.company_id).eq("status", "active").order("name"),
-    supabase.from("products").select("id,category_id,name,sku,barcode,description,sale_price,status").eq("company_id", membership.company_id).eq("status", "active").order("name")
+    supabase.from("products").select("id,category_id,name,sku,barcode,description,sale_price,cost_price,status").eq("company_id", membership.company_id).eq("status", "active").order("name")
   ]);
 
   if (createError || editError || deleteError || categoriesResult.error || productsResult.error) {
@@ -77,12 +78,16 @@ export default async function ProductsPage({ searchParams }) {
           ) : (
             <div className="space-y-2">
               {categories.map(category => (
-                <details key={category.id} className="rounded-xl border border-[#DDEFE4] p-3">
-                  <summary className="cursor-pointer text-sm font-semibold text-black">{category.name}</summary>
-                  <div className="mt-3">
-                    <CategoryForm category={category} canCreate={canCreate} canEdit={canEdit} />
-                  </div>
-                </details>
+                <AnimatedDisclosure
+                  key={category.id}
+                  className="rounded-xl border border-[#DDEFE4] bg-white"
+                  headerClassName="px-3 py-3 transition-colors duration-200 hover:bg-[#F7FDF9]"
+                  contentClassName="border-t border-[#DDEFE4] px-3 pb-3 pt-4"
+                  title={category.name}
+                  titleClassName="text-sm font-semibold text-black"
+                >
+                  <CategoryForm category={category} canCreate={canCreate} canEdit={canEdit} />
+                </AnimatedDisclosure>
               ))}
             </div>
           )}
@@ -90,12 +95,14 @@ export default async function ProductsPage({ searchParams }) {
 
         <section className="min-w-0 space-y-5">
           {canCreate && (
-            <details className="card overflow-hidden">
-              <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-black sm:px-6">Add product</summary>
-              <div className="border-t border-[#DDEFE4] p-5 sm:p-6">
-                <ProductForm categories={categories} canCreate={canCreate} canEdit={canEdit} />
-              </div>
-            </details>
+            <AnimatedDisclosure
+              className="card overflow-hidden"
+              headerClassName="px-5 py-4 text-sm transition-colors duration-200 hover:bg-[#F7FDF9] sm:px-6"
+              contentClassName="border-t border-[#DDEFE4] p-5 sm:p-6"
+              title="Add product"
+            >
+              <ProductForm categories={categories} canCreate={canCreate} canEdit={canEdit} />
+            </AnimatedDisclosure>
           )}
 
           <section className="card overflow-hidden">
@@ -117,22 +124,29 @@ export default async function ProductsPage({ searchParams }) {
                 {products.map(product => {
                   const category = categories.find(item => item.id === product.category_id);
                   return (
-                    <details key={product.id} className="group px-5 py-4 sm:px-6">
-                      <summary className="cursor-pointer list-none">
+                    <AnimatedDisclosure
+                      key={product.id}
+                      className="px-5 sm:px-6"
+                      headerClassName="py-4"
+                      contentClassName="border-t border-[#DDEFE4] py-5"
+                      titleClassName="block min-w-0 flex-1"
+                      title={
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                           <div className="min-w-0">
                             <p className="truncate font-semibold text-black">{product.name}</p>
                             <p className="mt-1 text-xs text-[#687B70]">{category?.name || "Uncategorised"}{product.sku ? ` · SKU ${product.sku}` : ""}</p>
                           </div>
-                          <p className="shrink-0 font-semibold text-[#142B20]">₹{Number(product.sale_price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                          <div className="shrink-0 text-right">
+                            <p className="font-semibold text-[#142B20]">₹{Number(product.sale_price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                            <p className="mt-1 text-xs text-[#687B70]">Cost ₹{Number(product.cost_price || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                          </div>
                         </div>
-                      </summary>
-                      <div className="mt-5 border-t border-[#DDEFE4] pt-5">
+                      }
+                    >
                         {product.description && <p className="mb-4 text-sm leading-6 text-[#687B70]">{product.description}</p>}
                         {canEdit && <ProductForm categories={categories} product={product} canCreate={canCreate} canEdit={canEdit} />}
                         {canDelete && <div className="mt-4"><ArchiveProductForm product={product} canDelete={canDelete} /></div>}
-                      </div>
-                    </details>
+                    </AnimatedDisclosure>
                   );
                 })}
               </div>

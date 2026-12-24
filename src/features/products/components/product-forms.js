@@ -87,6 +87,11 @@ export function ProductForm({ categories, product, canCreate, canEdit }) {
         <input id={editing ? `product-price-${product.id}` : "product-price"} className="field" name="sale_price" type="number" min="0" step="0.01" defaultValue={product?.sale_price ?? "0"} required />
       </div>
       <div>
+        <label className="mb-1 block text-sm font-semibold" htmlFor={editing ? `product-cost-${product.id}` : "product-cost"}>Cost price (INR)</label>
+        <input id={editing ? `product-cost-${product.id}` : "product-cost"} className="field" name="cost_price" type="number" min="0" step="0.01" defaultValue={product?.cost_price ?? "0"} required />
+        <p className="mt-1 text-xs text-[#687B70]">Core product cost for valuation preparation.</p>
+      </div>
+      <div>
         <label className="mb-1 block text-sm font-semibold" htmlFor={editing ? `product-sku-${product.id}` : "product-sku"}>SKU</label>
         <input id={editing ? `product-sku-${product.id}` : "product-sku"} className="field" name="sku" defaultValue={product?.sku || ""} maxLength={64} />
       </div>

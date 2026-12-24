@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(8);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('e27a0000-0000-4000-8000-000000000001', 'product-owner-a@truvexa.test'),
@@ -30,9 +30,9 @@ insert into public.product_categories (id, company_id, name) values
   ('e27a0000-0000-4000-8000-000000000031', 'e27a0000-0000-4000-8000-000000000011', 'Company A Category'),
   ('e27a0000-0000-4000-8000-000000000032', 'e27a0000-0000-4000-8000-000000000012', 'Company B Category');
 
-insert into public.products (id, company_id, category_id, name, sku, sale_price) values
-  ('e27a0000-0000-4000-8000-000000000041', 'e27a0000-0000-4000-8000-000000000011', 'e27a0000-0000-4000-8000-000000000031', 'Company A Product', 'STAGE-A-1', 100),
-  ('e27a0000-0000-4000-8000-000000000042', 'e27a0000-0000-4000-8000-000000000012', 'e27a0000-0000-4000-8000-000000000032', 'Company B Product', 'STAGE-B-1', 200);
+insert into public.products (id, company_id, category_id, name, sku, sale_price, cost_price) values
+  ('e27a0000-0000-4000-8000-000000000041', 'e27a0000-0000-4000-8000-000000000011', 'e27a0000-0000-4000-8000-000000000031', 'Company A Product', 'STAGE-A-1', 100, 60),
+  ('e27a0000-0000-4000-8000-000000000042', 'e27a0000-0000-4000-8000-000000000012', 'e27a0000-0000-4000-8000-000000000032', 'Company B Product', 'STAGE-B-1', 200, 120);
 
 insert into public.inventory_balances (company_id, product_id, quantity) values
   ('e27a0000-0000-4000-8000-000000000011', 'e27a0000-0000-4000-8000-000000000041', 5),
@@ -50,6 +50,10 @@ select is((select count(*) from public.inventory_balances where company_id = 'e2
 select is((select public.adjust_inventory('e27a0000-0000-4000-8000-000000000041', 2::numeric, 'Product inventory test')), 7::numeric, 'Owner adjustment updates stock atomically');
 select is((select quantity from public.inventory_balances where company_id = 'e27a0000-0000-4000-8000-000000000011' and product_id = 'e27a0000-0000-4000-8000-000000000041'), 7::numeric, 'Inventory balance reflects adjustment');
 select is((select balance_after from public.inventory_movements where company_id = 'e27a0000-0000-4000-8000-000000000011' and product_id = 'e27a0000-0000-4000-8000-000000000041'), 7::numeric, 'Inventory movement records resulting balance');
+select is((select unit_cost from public.inventory_movements where company_id = 'e27a0000-0000-4000-8000-000000000011' and product_id = 'e27a0000-0000-4000-8000-000000000041'), 60::numeric, 'Inventory movement preserves its cost snapshot');
+select is((select cost_price from public.products where id = 'e27a0000-0000-4000-8000-000000000041'), 60::numeric, 'Product core cost price is stored');
+select is(public.inventory_stock_status(0::numeric), 'Out of Stock', 'Zero quantity maps to Out of Stock');
+select is(public.inventory_stock_status(0.001::numeric), 'In Stock', 'Positive quantity maps to In Stock');
 select throws_ok(
   $$select public.adjust_inventory('e27a0000-0000-4000-8000-000000000041', -8::numeric, 'Negative balance test')$$,
   'P0001',

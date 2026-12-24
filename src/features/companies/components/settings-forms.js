@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { createEmployeeInvitation, forceSignOutCompanyMember, updateCompanyPreferences, updateCompanyProfile, updateDefaultRolePermissions } from "@/app/(dashboard)/settings/actions";
+import { AnimatedDisclosure } from "@/components/animated-disclosure";
 
 function SaveButton({ children }) {
   const { pending } = useFormStatus();
@@ -101,13 +102,13 @@ export function DefaultRolePermissionsForm({ role, permissions, selectedKeys }) 
   const [state, action] = useActionState(updateDefaultRolePermissions, null);
 
   return (
-    <details className="group rounded-xl border border-[#DDEFE4] bg-white">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
-        <span className="font-semibold text-black">{role.name}</span>
-        <span aria-hidden="true" className="text-sm font-semibold text-[#009B59] group-open:hidden">Edit permissions</span>
-        <span aria-hidden="true" className="hidden text-sm font-semibold text-[#009B59] group-open:inline">Collapse</span>
-      </summary>
-      <form action={action} className="border-t border-[#DDEFE4] p-4">
+    <AnimatedDisclosure
+      className="rounded-xl border border-[#DDEFE4] bg-white"
+      headerClassName="p-4 transition-colors duration-200 hover:bg-[#F7FDF9]"
+      contentClassName="border-t border-[#DDEFE4] p-4"
+      title={role.name}
+    >
+      <form action={action}>
         <input type="hidden" name="role_key" value={role.key} />
         <PermissionFields role={role} permissions={permissions} selectedKeys={selectedKeys} />
         <div className="mt-4 flex flex-col gap-3 border-t border-[#DDEFE4] pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -115,7 +116,7 @@ export function DefaultRolePermissionsForm({ role, permissions, selectedKeys }) 
           <SaveButton>Save {role.name} access</SaveButton>
         </div>
       </form>
-    </details>
+    </AnimatedDisclosure>
   );
 }
 
