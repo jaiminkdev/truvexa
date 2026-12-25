@@ -92,6 +92,20 @@ export function ProductForm({ categories, product, canCreate, canEdit }) {
         <p className="mt-1 text-xs text-[#687B70]">Core product cost for valuation preparation.</p>
       </div>
       <div>
+        <label className="mb-1 block text-sm font-semibold" htmlFor={editing ? `product-low-stock-threshold-${product.id}` : "product-low-stock-threshold"}>Low-stock threshold (units)</label>
+        <input
+          id={editing ? `product-low-stock-threshold-${product.id}` : "product-low-stock-threshold"}
+          className="field"
+          name="low_stock_threshold"
+          type="number"
+          min="0"
+          step="0.001"
+          defaultValue={product?.low_stock_threshold ?? "0"}
+          required
+        />
+        <p className="mt-1 text-xs text-[#687B70]">Positive stock at or below this quantity is Low Stock. Zero disables the threshold.</p>
+      </div>
+      <div>
         <label className="mb-1 block text-sm font-semibold" htmlFor={editing ? `product-sku-${product.id}` : "product-sku"}>SKU</label>
         <input id={editing ? `product-sku-${product.id}` : "product-sku"} className="field" name="sku" defaultValue={product?.sku || ""} maxLength={64} />
       </div>

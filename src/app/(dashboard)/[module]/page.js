@@ -1,9 +1,6 @@
 import { requirePermission } from "@/lib/permissions/authorize";
 
 const modules = {
-  customers: ["Customers", "Planned for Stage 3.", "customers.view"],
-  suppliers: ["Suppliers", "Planned for Stage 3.", "suppliers.view"],
-  purchases: ["Purchases", "Planned for Stage 3.", "purchases.view"],
   sales: ["Sales & Orders", "Planned for Stage 4.", "sales.view"],
   payments: ["Payments", "Planned for Stage 5.", "payments.view"],
   invoices: ["Invoices", "Planned for Stage 4.", "invoices.view"],

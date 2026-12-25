@@ -9,10 +9,12 @@ export async function adjustInventory(_previousState, formData) {
   const quantityDelta = z.coerce.number().finite();
   const parsed = z.object({
     product_id: z.uuid(),
+    request_id: z.uuid(),
     quantity_delta: quantityDelta.refine(value => value !== 0, "Adjustment quantity cannot be zero."),
     reference: z.string().trim().max(160)
   }).safeParse({
     product_id: productId,
+    request_id: String(formData.get("request_id") || ""),
     quantity_delta: formData.get("quantity_delta"),
     reference: String(formData.get("reference") || "")
   });
@@ -24,7 +26,8 @@ export async function adjustInventory(_previousState, formData) {
     const { error } = await supabase.rpc("adjust_inventory", {
       p_product_id: parsed.data.product_id,
       p_quantity_delta: parsed.data.quantity_delta,
-      p_reference: parsed.data.reference
+      p_reference: parsed.data.reference,
+      p_request_id: parsed.data.request_id
     });
     if (error) return { status: "error", message: error.message || "Unable to adjust inventory." };
     revalidatePath("/inventory");

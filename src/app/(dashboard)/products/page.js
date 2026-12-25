@@ -1,6 +1,9 @@
+import Image from "next/image";
 import { requirePermission } from "@/lib/permissions/authorize";
 import { ArchiveProductForm, CategoryForm, ProductForm } from "@/features/products/components/product-forms";
+import { ProductImageForm } from "@/features/products/components/product-image-forms";
 import { AnimatedDisclosure } from "@/components/animated-disclosure";
+import { PRODUCT_IMAGE_BUCKET } from "@/lib/products/images";
 import { FolderTree, Package } from "lucide-react";
 
 export default async function ProductsPage({ searchParams }) {
@@ -22,6 +25,9 @@ export default async function ProductsPage({ searchParams }) {
   const { supabase, membership } = context;
   const resolvedSearchParams = await searchParams;
   const search = String(resolvedSearchParams?.q || "").trim();
+  const categoryFilter = typeof resolvedSearchParams?.category_id === "string"
+    ? resolvedSearchParams.category_id
+    : "";
 
   const [
     { data: canCreate, error: createError },
@@ -34,7 +40,7 @@ export default async function ProductsPage({ searchParams }) {
     supabase.rpc("has_company_permission", { p_company_id: membership.company_id, p_permission_key: "products.edit" }),
     supabase.rpc("has_company_permission", { p_company_id: membership.company_id, p_permission_key: "products.delete" }),
     supabase.from("product_categories").select("id,name,description").eq("company_id", membership.company_id).eq("status", "active").order("name"),
-    supabase.from("products").select("id,category_id,name,sku,barcode,description,sale_price,cost_price,status").eq("company_id", membership.company_id).eq("status", "active").order("name")
+    supabase.from("products").select("id,category_id,name,sku,barcode,description,sale_price,cost_price,low_stock_threshold,image_path,status").eq("company_id", membership.company_id).eq("status", "active").order("name")
   ]);
 
   if (createError || editError || deleteError || categoriesResult.error || productsResult.error) {
@@ -44,13 +50,28 @@ export default async function ProductsPage({ searchParams }) {
   const categories = categoriesResult.data || [];
   const allProducts = productsResult.data || [];
   const normalizedSearch = search.toLowerCase();
-  const products = normalizedSearch
-    ? allProducts.filter(product =>
+  const products = allProducts.filter(product =>
+    (!categoryFilter || product.category_id === categoryFilter)
+    && (!normalizedSearch || (
       product.name.toLowerCase().includes(normalizedSearch)
       || product.sku?.toLowerCase().includes(normalizedSearch)
       || product.barcode?.toLowerCase().includes(normalizedSearch)
-    )
-    : allProducts;
+    ))
+  );
+
+  const productsWithImages = products.filter(product => product.image_path);
+  let signedImageUrlsByPath = new Map();
+  if (productsWithImages.length > 0) {
+    const { data: signedImages, error: signedImagesError } = await supabase.storage
+      .from(PRODUCT_IMAGE_BUCKET)
+      .createSignedUrls(productsWithImages.map(product => product.image_path), 3600);
+
+    if (signedImagesError) throw new Error(`Unable to load product images: ${signedImagesError.message}`);
+    signedImageUrlsByPath = new Map((signedImages || []).map(image => [image.path, image.signedUrl]));
+    if (productsWithImages.some(product => !signedImageUrlsByPath.get(product.image_path))) {
+      throw new Error("Unable to create signed URLs for all product images.");
+    }
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -111,9 +132,15 @@ export default async function ProductsPage({ searchParams }) {
                 <span className="dashboard-metric-icon"><Package size={18} /></span>
                 <h2 className="font-semibold text-black">Product list</h2>
               </div>
-              <form className="w-full sm:w-72" method="get">
+              <form className="grid w-full gap-2 sm:w-auto sm:grid-cols-[minmax(12rem,1fr)_12rem_auto]" method="get">
                 <label className="sr-only" htmlFor="product-search">Search products</label>
                 <input id="product-search" className="field" name="q" defaultValue={search} placeholder="Search name, SKU or barcode" />
+                <label className="sr-only" htmlFor="product-category-filter">Filter by category</label>
+                <select id="product-category-filter" className="field" name="category_id" defaultValue={categoryFilter}>
+                  <option value="">All categories</option>
+                  {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+                <button className="btn-secondary" type="submit">Search</button>
               </form>
             </div>
 
@@ -132,9 +159,23 @@ export default async function ProductsPage({ searchParams }) {
                       titleClassName="block min-w-0 flex-1"
                       title={
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="min-w-0">
+                          <div className="flex min-w-0 items-center gap-3">
+                            {product.image_path ? (
+                              <Image
+                                src={signedImageUrlsByPath.get(product.image_path)}
+                                alt=""
+                                width={48}
+                                height={48}
+                                unoptimized
+                                className="h-12 w-12 shrink-0 rounded-lg border border-[#DDEFE4] bg-[#F7FDF9] object-cover"
+                              />
+                            ) : (
+                              <span className="dashboard-metric-icon h-12 w-12 shrink-0"><Package size={18} /></span>
+                            )}
+                            <div className="min-w-0">
                             <p className="truncate font-semibold text-black">{product.name}</p>
                             <p className="mt-1 text-xs text-[#687B70]">{category?.name || "Uncategorised"}{product.sku ? ` · SKU ${product.sku}` : ""}</p>
+                            </div>
                           </div>
                           <div className="shrink-0 text-right">
                             <p className="font-semibold text-[#142B20]">₹{Number(product.sale_price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
@@ -143,7 +184,14 @@ export default async function ProductsPage({ searchParams }) {
                         </div>
                       }
                     >
-                        {product.description && <p className="mb-4 text-sm leading-6 text-[#687B70]">{product.description}</p>}
+                        {canEdit && (
+                          <ProductImageForm
+                            key={`${product.id}-${product.image_path || "no-image"}`}
+                            productId={product.id}
+                            imageUrl={product.image_path ? signedImageUrlsByPath.get(product.image_path) : ""}
+                          />
+                        )}
+                        {product.description && <p className="mt-4 text-sm leading-6 text-[#687B70]">{product.description}</p>}
                         {canEdit && <ProductForm categories={categories} product={product} canCreate={canCreate} canEdit={canEdit} />}
                         {canDelete && <div className="mt-4"><ArchiveProductForm product={product} canDelete={canDelete} /></div>}
                     </AnimatedDisclosure>

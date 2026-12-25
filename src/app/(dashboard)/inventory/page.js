@@ -1,6 +1,6 @@
 import { requirePermission } from "@/lib/permissions/authorize";
 import { InventoryAdjustmentForm } from "@/features/products/components/inventory-adjustment-form";
-import { formatInventoryMovementType, getInventoryStockStatus, getInventoryStockSummary, isInventoryInStock } from "@/lib/inventory/status";
+import { formatInventoryMovementType, getInventoryStockStatus, getInventoryStockSummary } from "@/lib/inventory/status";
 import { Boxes, History } from "lucide-react";
 
 export default async function InventoryPage() {
@@ -29,7 +29,7 @@ export default async function InventoryPage() {
   ] = await Promise.all([
     supabase.rpc("has_company_permission", { p_company_id: membership.company_id, p_permission_key: "inventory.adjust" }),
     supabase.rpc("has_company_permission", { p_company_id: membership.company_id, p_permission_key: "inventory.view_movements" }),
-    supabase.from("inventory_balances").select("product_id,quantity,updated_at,products(id,name,sku,status)").eq("company_id", membership.company_id),
+    supabase.from("inventory_balances").select("product_id,quantity,updated_at,products(id,name,sku,status,low_stock_threshold)").eq("company_id", membership.company_id),
     supabase.from("products").select("id,name,sku,status").eq("company_id", membership.company_id).eq("status", "active").order("name"),
     supabase.from("inventory_movements").select("id,product_id,movement_type,quantity_delta,balance_after,reference,created_at,products(name,sku)").eq("company_id", membership.company_id).order("created_at", { ascending: false }).limit(100)
   ]);
@@ -89,18 +89,25 @@ export default async function InventoryPage() {
                 <tr><th className="px-5 py-3 font-semibold">Product</th><th className="px-5 py-3 font-semibold">SKU</th><th className="px-5 py-3 font-semibold text-right">Quantity</th><th className="px-5 py-3 font-semibold">Status</th></tr>
               </thead>
               <tbody className="divide-y divide-[#DDEFE4]">
-                {balances.map(row => (
-                  <tr key={row.product_id}>
-                    <td className="px-5 py-4 font-semibold text-black">{row.products?.name}</td>
-                    <td className="px-5 py-4 text-[#687B70]">{row.products?.sku || "-"}</td>
-                    <td className={`px-5 py-4 text-right font-bold ${Number(row.quantity) === 0 ? "text-error" : "text-[#142B20]"}`}>{Number(row.quantity).toLocaleString("en-IN", { maximumFractionDigits: 3 })}</td>
-                    <td className="px-5 py-4">
-                      <span className={isInventoryInStock(row.quantity) ? "rounded-full bg-[#DDF8EA] px-2.5 py-1 text-xs font-semibold text-[#007A49]" : "rounded-full bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#B91C1C]"}>
-                        {getInventoryStockStatus(row.quantity)}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                {balances.map(row => {
+                  const status = getInventoryStockStatus(row.quantity, row.products?.low_stock_threshold);
+                  const statusClass = status === "Out of Stock"
+                    ? "rounded-full bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#B91C1C]"
+                    : status === "Low Stock"
+                      ? "rounded-full bg-[#FEF3C7] px-2.5 py-1 text-xs font-semibold text-[#92400E]"
+                      : "rounded-full bg-[#DDF8EA] px-2.5 py-1 text-xs font-semibold text-[#007A49]";
+
+                  return (
+                    <tr key={row.product_id}>
+                      <td className="px-5 py-4 font-semibold text-black">{row.products?.name}</td>
+                      <td className="px-5 py-4 text-[#687B70]">{row.products?.sku || "-"}</td>
+                      <td className={`px-5 py-4 text-right font-bold ${status === "Out of Stock" ? "text-error" : "text-[#142B20]"}`}>{Number(row.quantity).toLocaleString("en-IN", { maximumFractionDigits: 3 })}</td>
+                      <td className="px-5 py-4">
+                        <span className={statusClass}>{status}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
